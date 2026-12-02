@@ -156,10 +156,11 @@ class _EndTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 20),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 20),
       child: Center(
-        child: Text(tr('— 到底了 —'), style: TextStyle(fontSize: 12)),
+        child: Text(tr('— 到底了 —'),
+            style: const TextStyle(fontSize: 12)),
       ),
     );
   }

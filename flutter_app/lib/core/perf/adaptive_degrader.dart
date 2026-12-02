@@ -167,25 +167,3 @@ class AdaptiveDegrader {
     return candidate < dropMs ? candidate : dropMs * 0.5;
   }
 }
-
-        ramMb: 2048,
-        cpuCores: 4,
-        refreshHz: 60,
-        isLowRamDevice: true,
-        sdkInt: 29,
-      );
-      expect(classify(flagship), DeviceTier.high);
-      expect(classify(entry), DeviceTier.low);
-    });
-
-    test('thumbEdge 是 2 的幂且夹在 [64,1024]', () {
-      expect(thumbEdgeFor(dpr: 0, viewportWidth: 0), 64);
-      expect(thumbEdgeFor(dpr: 3, viewportWidth: 180), 1024);
-      final int edge = thumbEdgeFor(dpr: 2.75, viewportWidth: 160);
-      expect(edge, 512);
-      expect(edge & (edge - 1), 0);
-      expect(cacheBudgetMbFor(DeviceTier.low, 100), 16, reason: '下限 16MB');
-      expect(cacheBudgetMbFor(DeviceTier.high, 8192), 512);
-    });
-  });
-}
