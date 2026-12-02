@@ -527,6 +527,10 @@ class I18n extends ChangeNotifier {
     i18nUiWords33.forEach((lang, words) {
       out[lang] = <String, String>{...?out[lang], ...words};
     });
+    // ★2026-12-02 第三十四批：分页列表到底提示（4.81.124）。
+    i18nUiWords34.forEach((lang, words) {
+      out[lang] = <String, String>{...?out[lang], ...words};
+    });
     return out;
   }
 

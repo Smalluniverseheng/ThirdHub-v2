@@ -3561,3 +3561,26 @@ const Map<String, Map<String, String>> i18nUiWords33 =
     '{n} 个来源 · {m} 个分类 · 先到先上屏': '{n} مصادر · {m} تصنيفات · تظهر عند الوصول',
   },
 };
+
+/// 第 34 批（4.81.124）：分页列表到底提示。
+const Map<String, Map<String, String>> i18nUiWords34 =
+    <String, Map<String, String>>{
+  'en': <String, String>{
+    '— 到底了 —': '— End —',
+  },
+  'ja': <String, String>{
+    '— 到底了 —': '— ここまで —',
+  },
+  'fr': <String, String>{
+    '— 到底了 —': '— Fin —',
+  },
+  'ru': <String, String>{
+    '— 到底了 —': '— Конец —',
+  },
+  'es': <String, String>{
+    '— 到底了 —': '— Fin —',
+  },
+  'ar': <String, String>{
+    '— 到底了 —': '— النهاية —',
+  },
+};
