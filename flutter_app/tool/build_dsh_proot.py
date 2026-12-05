@@ -13,7 +13,11 @@
   DT_NEEDED / DT_SONAME 里的 `libtalloc.so.2` 等长缩成 `libtalloc.so`。
   （同一招在 4.81.99 的 Termux node 上已经用过。）
 
-产物只有 ~330KB，全部落 jniLibs，随 APK 走，不进 Git 历史。
+★ 4.81.126 修：原来钉死 proot_5.1.107.102 + 只用清华镜源。Termux 一升版，
+  那个路径就 404，CI 直接挂 —— 4.81.125 整轮构建失败就是这个原因，不是代码错。
+  现在两重保险：
+    1) 仓库里已带现成 4 个 .so → 直接复用，零网络（默认路径）；
+    2) 万一产物缺失，按「镜像 × 版本」全组合逐个试，任一成功即止。
 
 运行位置：flutter_app 目录（脚本自定位）。
 """
@@ -26,68 +30,99 @@ HERE = Path(__file__).resolve().parent
 APP = HERE.parent
 OUT = APP / "android/app/src/main/jniLibs/arm64-v8a"
 WORK = HERE / ".dsh-proot-build"
-BASE = "https://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main/pool/main"
 
-PROOT_VERSION = "5.1.107.102"
-TALLOC_VERSION = "2.5.0"
-SHMEM_VERSION = "0.7"
-
-# (deb 相对路径, deb 内相对路径, jniLibs 文件名, 期望 sha256？这里只校验大小下限)
-SRC = [
-    (f"p/proot/proot_{PROOT_VERSION}_aarch64.deb",
-     f"data/data/com.termux/files/usr/bin/proot", "libproot.so"),
-    (f"p/proot/proot_{PROOT_VERSION}_aarch64.deb",
-     f"data/data/com.termux/files/usr/libexec/proot/loader", "libproot-loader.so"),
-    (f"libt/libtalloc/libtalloc_{TALLOC_VERSION}_aarch64.deb",
-     f"data/data/com.termux/files/usr/lib/libtalloc.so.{TALLOC_VERSION}", "libtalloc.so"),
-    (f"liba/libandroid-shmem/libandroid-shmem_{SHMEM_VERSION}_aarch64.deb",
-     f"data/data/com.termux/files/usr/lib/libandroid-shmem.so", "libandroid-shmem.so"),
+MIRRORS = [
+    "https://packages.termux.dev/apt/termux-main/pool/main",
+    "https://mirrors.tuna.tsinghua.edu.cn/termux/apt/termux-main/pool/main",
 ]
+# 新版在前，旧版兜底（镜像滞后/回滚时还有得取）
+PROOT_VERSIONS = ["5.1.107.104", "5.1.107.102"]
+TALLOC_VERSIONS = ["2.5.0"]
+SHMEM_VERSIONS = ["0.7"]
+
+# (deb 候选相对路径列表, deb 内相对路径, jniLibs 文件名)
+SRC = [
+    ([f"p/proot/proot_{v}_aarch64.deb" for v in PROOT_VERSIONS],
+     "data/data/com.termux/files/usr/bin/proot", "libproot.so"),
+    ([f"p/proot/proot_{v}_aarch64.deb" for v in PROOT_VERSIONS],
+     "data/data/com.termux/files/usr/libexec/proot/loader", "libproot-loader.so"),
+    ([f"libt/libtalloc/libtalloc_{v}_aarch64.deb" for v in TALLOC_VERSIONS],
+     "data/data/com.termux/files/usr/lib/libtalloc.so.2.5.0", "libtalloc.so"),
+    ([f"liba/libandroid-shmem/libandroid-shmem_{v}_aarch64.deb" for v in SHMEM_VERSIONS],
+     "data/data/com.termux/files/usr/lib/libandroid-shmem.so", "libandroid-shmem.so"),
+]
+
+OUTPUTS = [out for _rels, _inner, out in SRC]
 
 
 def download(url: str, dst: Path):
     if dst.exists() and dst.stat().st_size > 0:
         return
-    print(f"  download {url.rsplit('/', 1)[-1]}", flush=True)
+    print(f"  download {url}", flush=True)
     req = urllib.request.Request(url, headers={"User-Agent": "thirdhub-ci/1"})
-    with urllib.request.urlopen(req, timeout=300) as r, dst.open("wb") as f:
+    with urllib.request.urlopen(req, timeout=180) as r, dst.open("wb") as f:
         while True:
             chunk = r.read(1 << 20)
             if not chunk:
                 break
             f.write(chunk)
+    if dst.stat().st_size < 8192:
+        dst.unlink(missing_ok=True)
+        raise RuntimeError(f"体积异常 {dst.name}")
+
+
+def fetch(rels, dst: Path) -> str:
+    """按 版本×镜像 全组合重试，返回成功的 url。"""
+    errs = []
+    for rel in rels:
+        for base in MIRRORS:
+            url = f"{base}/{rel}"
+            try:
+                download(url, dst)
+                return url
+            except Exception as e:  # noqa: BLE001
+                errs.append(f"{url} -> {e}")
+                dst.unlink(missing_ok=True)
+    raise SystemExit("所有镜像/版本都取不到:\n  " + "\n  ".join(errs))
+
+
+def vendored() -> bool:
+    return all((OUT / n).exists() and (OUT / n).stat().st_size > 4096 for n in OUTPUTS)
 
 
 def main():
     sys.path.insert(0, str(HERE))
+
+    if vendored():
+        print("jniLibs 已带现成 proot 产物，跳过下载", flush=True)
+        for n in OUTPUTS:
+            p = OUT / n
+            p.chmod(0o755)
+            print(f"  runtime {n}: {p.stat().st_size}B", flush=True)
+        print(f"OK: jniLibs 共 {len(OUTPUTS)} 个: {', '.join(OUTPUTS)}", flush=True)
+        return
+
     from patch_termux_elf import Elf  # noqa: E402
 
     WORK.mkdir(parents=True, exist_ok=True)
     extract = WORK / "x"
-    debs: dict[str, Path] = {}
+    debs = {}
 
-    for rel, _inner, _out in SRC:
-        name = rel.rsplit("/", 1)[-1]
-        if name in debs:
+    for rels, _inner, _out in SRC:
+        key = rels[0].rsplit("/", 1)[-1]
+        if key in debs:
             continue
-        dst = WORK / name
-        for attempt in range(3):
-            try:
-                download(f"{BASE}/{rel}", dst)
-                break
-            except Exception as e:  # noqa: BLE001
-                if attempt == 2:
-                    raise
-                print(f"    retry {attempt + 1}: {e}", flush=True)
-                dst.unlink(missing_ok=True)
-        debs[name] = dst
+        dst = WORK / key
+        url = fetch(rels, dst)
+        print(f"  取自 {url}", flush=True)
+        debs[key] = dst
         subprocess.run(["dpkg-deb", "-x", str(dst), str(extract)], check=True)
 
     OUT.mkdir(parents=True, exist_ok=True)
-    for rel, inner, out_name in SRC:
+    for rels, inner, out_name in SRC:
         hits = list(extract.rglob(inner))
         if not hits:
-            raise SystemExit(f"包内没找到 {inner} (from {rel})")
+            raise SystemExit(f"包内没找到 {inner} (from {rels[0]})")
         src = hits[0]
         dst = OUT / out_name
         if out_name == "libproot-loader.so":
