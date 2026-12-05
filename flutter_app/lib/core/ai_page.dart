@@ -198,6 +198,22 @@ class _AiSec extends State<AiSection>
     Haptic.light();
   }
   Future<void> _boot() async {
+    // ★4.81.127：整条启动链加硬超时。原先 8 个 await 串行且无上限，
+    //   任一 load() 卡住（比如存储读取被系统冻结）页面就永远停在 session==null 的转圈上。
+    try {
+      await _bootInner().timeout(const Duration(seconds: 25));
+    } catch (e) {
+      AppLog.add('ai', 'warn', 'AI 启动链超时/异常，已降级: $e');
+      if (!mounted) return;
+      setState(() {
+        _dshStarting = false;
+        _useLight = true;
+        session ??= AiStore.create('deepseek', 'deepseek-chat');
+      });
+    }
+  }
+
+  Future<void> _bootInner() async {
     await AiStore.load();
     await Mcp.init();
     await AiAgents.load();
@@ -233,25 +249,32 @@ class _AiSec extends State<AiSection>
   /// 起本机 DSH：成功后 _dshUrl 必须用**带 token 的地址**，
   /// 否则 DSH 一律 401（它会下发 dsh-auth cookie，只用拿一次 token 换）。
   Future<void> _startLocalDsh() async {
+    // ★4.81.127 修「AI 页转一小时都进不去」：start() 内部虽有 180s 预算，但
+    //   runtimeReady()/_pickPort()/进程 spawn 任一环节挂住就永远不返回，
+    //   而 _dshStarting 一旦为真，body 只剩一个转圈、没有任何出口 —— 死胡同。
+    //   这里加外层硬超时 + 失败自动降级到轻量对话，页面永远可进。
+    bool ok = false;
     try {
-      final ok = await DshPack.I.start();
-      if (!mounted) return;
-      setState(() {
-        _dshStarting = false;
-        if (ok) {
-          _dshUrl = DshPack.I.consoleUrl;
-          _dshPaired = true;
-          _useLight = false;
-        }
-      });
-      if (!ok) {
-        setState(() => _dshErr = DshPack.I.message);
-        AppLog.add('dsh', 'warn', '本机 DSH 未启动: ${DshPack.I.message}');
-      }
+      ok = await DshPack.I.start().timeout(const Duration(seconds: 200),
+          onTimeout: () => false);
     } catch (e) {
-      if (mounted) setState(() => _dshStarting = false);
       AppLog.add('dsh', 'warn', '本机 DSH 启动异常: $e');
+      ok = false;
     }
+    if (!mounted) return;
+    setState(() {
+      _dshStarting = false;
+      if (ok) {
+        _dshUrl = DshPack.I.consoleUrl;
+        _dshPaired = true;
+        _useLight = false;
+      } else {
+        // 起不来就别把人挡在门外：自动退回轻量对话，顶部给原因。
+        _dshErr = DshPack.I.message.isEmpty ? '本机运行未能在限定时间内启动' : DshPack.I.message;
+        _useLight = true;
+        AppLog.add('dsh', 'warn', '本机 DSH 未启动，已自动降级: $_dshErr');
+      }
+    });
   }
 
   /// 回到前台时把本机运行补齐。
@@ -857,6 +880,16 @@ class _AiSec extends State<AiSection>
             const SizedBox(height: 6),
             Text(tr('首次启动要展开运行环境，之后会快很多'),
                 style: TextStyle(fontSize: 12, color: Theme.of(c).colorScheme.outline)),
+            const SizedBox(height: 18),
+            // ★4.81.127：转圈页必须有出口。原先只能干等，起不来就是一小时进不去。
+            OutlinedButton.icon(
+              onPressed: () => setState(() {
+                _dshStarting = false;
+                _useLight = true;
+              }),
+              icon: const Icon(Icons.bolt_outlined, size: 18),
+              label: Text(tr('不等了，先用轻量对话')),
+            ),
           ]))
         : dshMode
         // ★融合关键：不再有分段/IndexedStack —— 配对后这一整块就是 DSH 对话。
