@@ -61,12 +61,18 @@ class AgentRunResult {
   final String? fail;
   final List<AgentStepView> views;
 
+  /// 结论是否经过二次复核确认。
+  /// true = 复核通过；false = 复核不通过但仍收工（走完重试）；null = 没做复核
+  /// （模型不支持 / 复核报错 / 调用方关掉了 doubleCheck）。
+  final bool? verified;
+
   const AgentRunResult({
     required this.ok,
     required this.summary,
     required this.steps,
     this.fail,
     this.views = const [],
+    this.verified,
   });
 }
 
@@ -107,6 +113,11 @@ class AgentRunner {
     int maxSteps = 10,
     void Function(AgentStepView)? onStep,
     void Function(String)? onLog,
+    /// 模型说「完成」之后再复核一次（默认开）。
+    /// 关掉只有一个理由：你用的模型没有视觉能力，复核等于瞎猜。
+    bool doubleCheck = true,
+    /// 复核不通过后最多给几次补救机会（每次消耗一步）。
+    int maxRecheck = 1,
   }) async {
     _stopped = false;
     final views = <AgentStepView>[];
@@ -114,6 +125,7 @@ class AgentRunner {
     final execCmd = _exec;
     var lastKey = '';
     var sameCount = 0;
+    var recheck = 0;
 
     if (!llm.ready) {
       return const AgentRunResult(
@@ -157,15 +169,61 @@ class AgentRunner {
             ok: false, summary: '已手动停止', steps: views.length, views: views);
       }
       if (d.done) {
-        final v = AgentStepView(
-            index: i, say: d.say.isEmpty ? '已完成' : d.say, thought: d.thought, shot: shot);
+        final say = d.say.isEmpty ? '已完成' : d.say;
+
+        // ★4.81.84：二次校验。模型的「我完成了」只是一句自述，
+        //   和它给的任何一条指令一样可能错（把加载中读成已打开、
+        //   只走完一半就收工）。这里拿同一张截图换一套挑剔的问法再审一次。
+        AgentVerdict? verdict;
+        if (doubleCheck) {
+          onLog?.call('第 $i 步：它说完成了，复核一次…');
+          verdict = await llm.verify(
+            goal: goal, say: say, png: shot, state: stateMap, nodes: nodes);
+          if (_stopped) {
+            return AgentRunResult(
+                ok: false, summary: '已手动停止', steps: views.length, views: views);
+          }
+        }
+
+        if (verdict != null && !verdict.pass) {
+          // 复核不通过：**不结束**，把「差什么」当线索塞回给模型，占一步继续。
+          final why = verdict.why.isEmpty ? '复核认为目标还没达成' : verdict.why;
+          if (recheck++ < maxRecheck) {
+            final v = AgentStepView(
+              index: i, say: '复核未通过：$why', thought: d.thought,
+              ok: false, error: why, shot: shot,
+            );
+            views.add(v);
+            onStep?.call(v);
+            trace.add('$i. 你说完成了，但复核认为没完成：$why');
+            if (trace.length > 12) trace.removeAt(0);
+            onLog?.call('第 $i 步：复核未通过（$why），再试一次');
+            if (stepGap > Duration.zero) await Future<void>.delayed(stepGap);
+            continue;
+          }
+          // 给了补救机会还是判不过 —— 就停，但结论要诚实：不能报"已完成"。
+          final v = AgentStepView(
+            index: i, say: '复核两次仍认为没完成：$why', thought: d.thought,
+            ok: false, error: why, shot: shot,
+          );
+          views.add(v);
+          onStep?.call(v);
+          final summary = '没做完：$why';
+          return AgentRunResult(
+            ok: false, summary: summary, steps: views.length,
+            fail: summary, views: views, verified: false,
+          );
+        }
+
+        final v = AgentStepView(index: i, say: say, thought: d.thought, shot: shot);
         views.add(v);
         onStep?.call(v);
         return AgentRunResult(
           ok: true,
-          summary: d.say.isEmpty ? '已完成' : d.say,
+          summary: verdict == null ? say : '$say（已复核）',
           steps: views.length,
           views: views,
+          verified: verdict == null ? null : true,
         );
       }
       if (d.cmd == null) {

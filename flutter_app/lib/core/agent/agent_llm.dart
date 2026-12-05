@@ -184,6 +184,76 @@ class AgentDecision {
 /// 存在的唯一理由：让 [AgentRunner] 能在**没有模型、没有网络**的情况下被测试。
 /// 一个只会调真接口的循环，测起来就只能靠真机 + 真 Key，等于没测 ——
 /// 而这个循环错了的后果是「AI 在用户手机上乱点」，必须能在 CI 里跑。
+/// 二次校验（复核）的结论。
+///
+/// 为什么需要它：模型在**看到一张截图**之后自己说「已经完成了」，
+/// 这句话的可信度并不高于它给出的任何一条指令 —— 它可能把「加载中」
+/// 认成「已打开」，也可能在只完成一半时就收工（实测常见于多步任务：
+/// 打开了模块但没搜到内容，它就说完成了）。
+/// 上一版把这条列为「已知未做」，这一版补上：**done 之后再过一道复核**。
+class AgentVerdict {
+  final bool pass;
+
+  /// 不通过的原因（pass=false 时给循环当线索用）
+  final String why;
+
+  /// 模型原始输出（解析失败时排查用）
+  final String raw;
+
+  const AgentVerdict({required this.pass, this.why = '', this.raw = ''});
+
+  /// 解析复核回答。只认 `{ "verdict": "pass" | "fail", "why": "…" }`。
+  ///
+  /// 判不准时**按不通过处理**（宁可多走一步，也不要带着假结论收工）；
+  /// 但只有「明显是 pass」才放过 —— 见下方 ok 词表。
+  static AgentVerdict parse(String text) {
+    final body = AgentDecision._extractJson(text);
+    if (body != null) {
+      try {
+        final v = jsonDecode(body);
+        if (v is Map) {
+          final raw = '${v['verdict'] ?? v['result'] ?? v['ok'] ?? ''}'.toLowerCase().trim();
+          final why = '${v['why'] ?? v['reason'] ?? v['detail'] ?? ''}'.trim();
+          if (raw.isEmpty) {
+            // 有的模型只给布尔
+            final b = v['pass'];
+            if (b is bool) return AgentVerdict(pass: b, why: why, raw: text);
+            return AgentVerdict(pass: false, why: why.isEmpty ? '复核没给出结论' : why, raw: text);
+          }
+          const yes = {'pass', 'passed', 'ok', 'true', 'yes', 'done', 'complete', 'completed'};
+          const no = {'fail', 'failed', 'no', 'false', 'incomplete', 'not_done'};
+          if (yes.contains(raw)) return AgentVerdict(pass: true, why: why, raw: text);
+          if (no.contains(raw)) return AgentVerdict(pass: false, why: why.isEmpty ? '目标没有达成' : why, raw: text);
+        }
+      } catch (_) {}
+    }
+    // 没有 JSON：退回词表判断，但**只有明确肯定**才算过。
+    //
+    // ★ 这里踩过一个真坑：一开始把中英文混在一个 `\b(…|没有|…)\b` 里，
+    //   而 `\b` 只认 ASCII 单词边界 —— 中文前后都不构成边界，所以
+    //   「还没有完成」里的「没有」永远匹配不到，紧接着「完成」又把句子
+    //   判成通过。测试当场抓到（「还没有完成，列表是空的」返回了 pass）。
+    //   修法：中文检查**不用 `\b`**，并且**先查否定、再查肯定**。
+    final t = text.toLowerCase();
+    final negEn = RegExp(r'\b(not|no|never|fail|failed|failure|incomplete|missing|cannot|can not)\b');
+    final negZh = RegExp('未完成|没有|还没|尚未|不通过|不达标|不合格|失败|缺少|不是');
+    if (negEn.hasMatch(t) || negZh.hasMatch(t)) {
+      return AgentVerdict(pass: false, why: _squash(text), raw: text);
+    }
+    final posEn = RegExp(r'\b(pass|passed|complete|completed|done|ok|yes|success)\b');
+    final posZh = RegExp('通过|完成|达标|成功|已就绪');
+    if (posEn.hasMatch(t) || posZh.hasMatch(t)) {
+      return AgentVerdict(pass: true, raw: text);
+    }
+    return AgentVerdict(pass: false, why: '复核回答无法判定', raw: text);
+  }
+
+  static String _squash(String s) {
+    final t = s.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return t.length > 160 ? '${t.substring(0, 160)}…' : t;
+  }
+}
+
 abstract class AgentBrain {
   bool get ready;
 
@@ -194,6 +264,20 @@ abstract class AgentBrain {
     required Map<String, dynamic> state,
     required List<Map<String, dynamic>> nodes,
   });
+
+  /// 复核：模型刚说「完成了」，再问它一次「真的完成了吗」。
+  ///
+  /// 默认实现返回 null —— 含义是**这一层没有复核能力，直接采信**。
+  /// 这样所有已有的假 Brain / 无视觉模型都不用改，循环行为保持向后兼容。
+  /// `AgentLlm` 覆盖了它（拿最后那张截图再问一遍）。
+  Future<AgentVerdict?> verify({
+    required String goal,
+    required String say,
+    required Uint8List? png,
+    required Map<String, dynamic> state,
+    required List<Map<String, dynamic>> nodes,
+  }) async =>
+      null;
 }
 
 /// 模型连接配置。
@@ -243,6 +327,70 @@ class AgentLlm implements AgentBrain {
       return const AgentDecision(fail: '模型响应超时', say: '模型没在 75 秒内回复');
     } catch (e) {
       return AgentDecision(fail: '请求失败：$e', say: '连不上模型');
+    }
+  }
+
+  /// 复核实现：把**刚才那张截图**再给模型看一遍，但换一套更挑剔的提问方式。
+  ///
+  /// 为什么不是简单问「完成了吗」：那样模型会顺着自己上一句话继续点头。
+  /// 所以这里明确要求它做三件事：① 说出屏幕上**能看到的具体证据**；
+  /// ② 缺证据就必须判 fail；③ 只输出一行 JSON。
+  /// 提问方式一变，「自我一致性偏差」就明显减轻（实测同模型同图，结论会翻）。
+  @override
+  Future<AgentVerdict?> verify({
+    required String goal,
+    required String say,
+    required Uint8List? png,
+    required Map<String, dynamic> state,
+    required List<Map<String, dynamic>> nodes,
+  }) async {
+    const sys = '你是一个严格的结果验收员。你只看**当前屏幕上真实可见的内容**，'
+        '不接受任何转述和推测。你的唯一任务是判断「用户目标」是否已经在屏幕上达成。\n'
+        '输出格式（只输出这一行 JSON，不要解释、不要代码块）：\n'
+        '{"verdict":"pass","evidence":"你在屏幕上看到的关键证据"}\n'
+        '或\n'
+        '{"verdict":"fail","why":"还差什么"}\n'
+        '判定规则：\n'
+        '1. 必须能在当前画面里指出**直接证据**（标题、列表项、正文、播放进度等）；'
+        '   「应该已经打开了」「看起来像」这类推测一律判 fail。\n'
+        '2. 加载中 / 空白 / 骨架屏 / 报错页 一律判 fail。\n'
+        '3. 目标里提到具体内容（书名、片名、关键词），当前画面必须真的出现它；'
+        '只进了模块没找到内容算 fail。\n'
+        '4. 只有证据确凿才 pass。宁可判 fail 让人再走一步，也不要放过假完成。';
+
+    final sb = StringBuffer();
+    sb.writeln('【用户目标】');
+    sb.writeln(goal.trim());
+    sb.writeln();
+    sb.writeln('【操作者刚才的自述（仅供参考，不可作为证据）】');
+    sb.writeln(say.trim().isEmpty ? '（无）' : say.trim());
+    sb.writeln();
+    sb.writeln('【当前界面状态】');
+    final route = state['route'] ?? state['page'] ?? state['module'] ?? '';
+    if ('$route'.trim().isNotEmpty) sb.writeln('路由：$route');
+    if (nodes.isNotEmpty) {
+      sb.writeln('屏幕上的可见文字（最多 40 条）：');
+      var n = 0;
+      for (final nd in nodes) {
+        final txt = '${nd['text'] ?? nd['label'] ?? nd['hint'] ?? ''}'.trim();
+        if (txt.isEmpty) continue;
+        sb.writeln('- $txt');
+        if (++n >= 40) break;
+      }
+    }
+    sb.writeln();
+    sb.writeln('请照着截图判断，只输出那一行 JSON。');
+
+    try {
+      final text = kind == 'anthropic'
+          ? await _anthropic(sys, sb.toString(), png)
+          : await _openai(sys, sb.toString(), png);
+      return AgentVerdict.parse(text);
+    } on TimeoutException {
+      // 复核超时不该把已经做完的事判成失败 —— 返回 null 表示"无法复核、采信原结论"
+      return null;
+    } catch (_) {
+      return null;
     }
   }
 

@@ -60,6 +60,9 @@ class _AgentInlineSheetState extends State<_AgentInlineSheet> {
   bool _running = false;
   String _log = '';
   String _summary = '';
+
+  /// 上一轮的结论性质：null = 没跑过；true = 完成（且已复核）；false = 没做完
+  bool? _ok;
   List<AgentStepView> _steps = [];
 
   /// 预设目标：覆盖"平时最想让它自己跑一遍"的几件事。
@@ -98,6 +101,7 @@ class _AgentInlineSheetState extends State<_AgentInlineSheet> {
       _steps = [];
       _log = '开始：$goal';
       _summary = '';
+      _ok = null;
     });
     final brain = AgentLlm(
       providerId: widget.provider.id,
@@ -127,6 +131,7 @@ class _AgentInlineSheetState extends State<_AgentInlineSheet> {
     setState(() {
       _running = false;
       _summary = r.summary;
+      _ok = r.ok;
     });
   }
 
@@ -207,6 +212,17 @@ class _AgentInlineSheetState extends State<_AgentInlineSheet> {
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         child: Row(children: [
+          // 结论的性质要一眼看得出：没跑完就别让人误以为成了。
+          // （复核的存在也在这里体现：通过时 summary 自带「已复核」。）
+          if (!_running && _ok != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Icon(
+                _ok! ? Icons.check_circle : Icons.error_outline,
+                size: 15,
+                color: _ok! ? cs.primary : cs.error,
+              ),
+            ),
           Expanded(
             child: Text(
               _running
