@@ -144,8 +144,10 @@ class _AiSec extends State<AiSection>
   StreamSubscription? _regSub;
   // ★4.81.92 融合：点进 AI 对话页，本体就是 DSH（配对后），没有分段、没有二次点击。
   //   _useLight 仅在未配对、用户主动选「轻量对话」临时降级时为真。
+  //   ★4.81.128 用户决策：AI 页只留 DSH，完全移除轻量对话。
+  //   _useLight 保留但恒 false —— 不动下游读取点，需要彻底清理时再整体删。
   bool _dshPaired = false; String _dshUrl = '';
-  bool _useLight = false;
+  final bool _useLight = false;
   /// 本机运行包正在起服务：给用户一个明确的「正在启动」而不是白屏
   bool _dshStarting = false;
   /// 本机启动失败原因（非空时引导页改成「重试」而不是「去连服务器」）
@@ -207,7 +209,6 @@ class _AiSec extends State<AiSection>
       if (!mounted) return;
       setState(() {
         _dshStarting = false;
-        _useLight = true;
         session ??= AiStore.create('deepseek', 'deepseek-chat');
       });
     }
@@ -267,12 +268,12 @@ class _AiSec extends State<AiSection>
       if (ok) {
         _dshUrl = DshPack.I.consoleUrl;
         _dshPaired = true;
-        _useLight = false;
       } else {
-        // 起不来就别把人挡在门外：自动退回轻量对话，顶部给原因。
-        _dshErr = DshPack.I.message.isEmpty ? '本机运行未能在限定时间内启动' : DshPack.I.message;
-        _useLight = true;
-        AppLog.add('dsh', 'warn', '本机 DSH 未启动，已自动降级: $_dshErr');
+        // 起不来就明确给原因，引导页会显示并提供重试。
+        _dshErr = DshPack.I.message.isEmpty
+            ? '本机运行未能在限定时间内启动'
+            : DshPack.I.message;
+        AppLog.add('dsh', 'warn', '本机 DSH 未启动: $_dshErr');
       }
     });
   }
@@ -835,7 +836,6 @@ class _AiSec extends State<AiSection>
     setState(() {
       _dshPaired = DshRemote.base.isNotEmpty && DshRemote.token.trim().isNotEmpty;
       _dshUrl = DshRemote.consoleUrl();
-      if (_dshPaired) _useLight = false; // 连上就直接进 DSH 对话
     });
     if (_dshPaired) Haptic.medium();
   }
@@ -866,8 +866,6 @@ class _AiSec extends State<AiSection>
                   overflow: TextOverflow.ellipsis)),
                 const Icon(Icons.arrow_drop_down, size: 18)]))),
         actions: dshMode ? [] : [
-          if (_useLight) IconButton(icon: const Icon(Icons.bolt_outlined), tooltip: tr('完全体'),
-            onPressed: () => setState(() => _useLight = false)),
           IconButton(icon: const Icon(Icons.add), tooltip: '新对话', onPressed: () => _newChat()),
         ]),
       body: _dshStarting
@@ -885,10 +883,10 @@ class _AiSec extends State<AiSection>
             OutlinedButton.icon(
               onPressed: () => setState(() {
                 _dshStarting = false;
-                _useLight = true;
+                _dshErr = '已取消启动';
               }),
-              icon: const Icon(Icons.bolt_outlined, size: 18),
-              label: Text(tr('不等了，先用轻量对话')),
+              icon: const Icon(Icons.close, size: 18),
+              label: Text(tr('取消启动')),
             ),
           ]))
         : dshMode
@@ -978,10 +976,6 @@ class _AiSec extends State<AiSection>
                   label: Text(tr('连接家里的服务器')),
                   onPressed: () => _pairDsh(c),
                 ),
-                const SizedBox(height: 4),
-                TextButton(
-                    onPressed: () => setState(() => _useLight = true),
-                    child: Text(tr('轻量对话'))),
               ],
             ])));
   }
@@ -1056,10 +1050,6 @@ class _AiSec extends State<AiSection>
                   unawaited(_startLocalDsh());
                 },
               ),
-              const SizedBox(height: 6),
-              TextButton(
-                  onPressed: () => setState(() => _useLight = true),
-                  child: Text(tr('轻量对话'))),
             ])));
   }
 

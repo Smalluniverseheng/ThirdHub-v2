@@ -49,6 +49,26 @@ class RuleNode {
 
   String? attr(String name) => attrs[name.toLowerCase()];
 
+  /// 自身完整 HTML（含开闭标签）。解析时回填。
+  String outerHtml = '';
+
+  /// 渲染自身为完整 HTML。文本节点返回原文。
+  String renderOuter() {
+    if (tag == '#text') return rawInner;
+    final sb = StringBuffer('<$tag');
+    attrs.forEach((k, v) => sb.write(' $k="$v"'));
+    if (children.isEmpty && rawInner.isEmpty) {
+      sb.write('/>');
+      return sb.toString();
+    }
+    sb.write('>');
+    for (final c in children) {
+      sb.write(c.outerHtml.isEmpty ? c.renderOuter() : c.outerHtml);
+    }
+    sb.write('</$tag>');
+    return sb.toString();
+  }
+
   /// 全部后代中标签名匹配的元素（深度优先，保持文档顺序）。
   /// [tagName] 传 `*` 表示任意元素节点（不含文本节点）。
   List<RuleNode> findAll(String tagName) {
@@ -517,6 +537,7 @@ class RuleHtml {
     }
     n.text = _norm(sb.toString());
     if (n.rawInner.isEmpty) n.rawInner = raw.toString();
+    n.outerHtml = n.renderOuter();
   }
 
   static String _norm(String s) =>
@@ -545,23 +566,6 @@ class RuleHtml {
   }
 }
 
-extension on RuleNode {
-  String get outerHtml {
-    if (tag == '#text') return rawInner;
-    final sb = StringBuffer('<$tag');
-    attrs.forEach((k, v) => sb.write(' $k="$v"'));
-    if (children.isEmpty && rawInner.isEmpty) {
-      sb.write('/>');
-      return sb.toString();
-    }
-    sb.write('>');
-    for (final c in children) {
-      sb.write(c.outerHtml);
-    }
-    sb.write('</$tag>');
-    return sb.toString();
-  }
-}
 
 /// JSON 路径：`a.b.c`、`a[0]`、`a[].b`（遍历拼串）。
 class RuleJson {

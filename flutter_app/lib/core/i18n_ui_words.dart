@@ -13,6 +13,7 @@
 const Map<String, Map<String, String>> i18nUiWords =
     <String, Map<String, String>>{
   'en': <String, String>{
+    '取消启动': 'Cancel startup',
     '不等了，先用轻量对话': 'Skip it, use lite chat first',
     '删除': 'Delete',
     '知道了': 'Got it',
@@ -40,6 +41,7 @@ const Map<String, Map<String, String>> i18nUiWords =
     '该来源不支持评论': 'This source has no comments',
   },
   'ja': <String, String>{
+    '取消启动': '起動をキャンセル',
     '不等了，先用轻量对话': '待たずに軽量対話を使う',
     '删除': '削除',
     '知道了': '了解',
@@ -67,6 +69,7 @@ const Map<String, Map<String, String>> i18nUiWords =
     '该来源不支持评论': 'このソースにはコメントがありません',
   },
   'fr': <String, String>{
+    '取消启动': 'Annuler le démarrage',
     '不等了，先用轻量对话': 'Ne pas attendre, utiliser le dialogue léger',
     '删除': 'Supprimer',
     '知道了': 'Compris',
@@ -94,6 +97,7 @@ const Map<String, Map<String, String>> i18nUiWords =
     '该来源不支持评论': 'Cette source n’a pas de commentaires',
   },
   'ru': <String, String>{
+    '取消启动': 'Отменить запуск',
     '不等了，先用轻量对话': 'Не ждать, использовать лёгкий диалог',
     '删除': 'Удалить',
     '知道了': 'Понятно',
@@ -121,6 +125,7 @@ const Map<String, Map<String, String>> i18nUiWords =
     '该来源不支持评论': 'У этого источника нет комментариев',
   },
   'es': <String, String>{
+    '取消启动': 'Cancelar inicio',
     '不等了，先用轻量对话': 'No esperar, usar chat ligero',
     '删除': 'Eliminar',
     '知道了': 'Entendido',
@@ -148,6 +153,7 @@ const Map<String, Map<String, String>> i18nUiWords =
     '该来源不支持评论': 'Esta fuente no tiene comentarios',
   },
   'ar': <String, String>{
+    '取消启动': 'إلغاء بدء التشغيل',
     '不等了，先用轻量对话': 'لا تنتظر، استخدم المحادثة الخفيفة',
     '删除': 'حذف',
     '知道了': 'حسناً',
