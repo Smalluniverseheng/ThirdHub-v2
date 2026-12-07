@@ -6,7 +6,7 @@
 // 解析引擎零 IO 可被自检直接 import；本文件做格式识别与字段映射。
 //
 // ── 支持的输入格式 ────────────────────────────────────────────
-//   1. **开源阅读（Legado）书源**：单条对象或数组。识别特征是同时存在
+//   1. **开源阅读（Legado）规则**：单条对象或数组。识别特征是同时存在
 //      `bookSourceUrl` + `ruleSearch`（或 `ruleExplore`）。
 //   2. **TV Box 系影视规则**：识别特征是 `sites` 数组且条目含 `api`/`ext`，
 //      或单条含 `type` + `api`。
@@ -213,7 +213,7 @@ class RuleImporter {
 
     final one = _one(root);
     if (one != null) return ImportResult([one], const []);
-    return ImportResult(const [], ['不是已知规则格式（既非开源阅读书源，也非 TV Box 站点）']);
+    return ImportResult(const [], ['不是已知规则格式（既非开源阅读规则，也非 TV Box 站点）']);
   }
 
   static ImportedRule? _one(Object? v) {
