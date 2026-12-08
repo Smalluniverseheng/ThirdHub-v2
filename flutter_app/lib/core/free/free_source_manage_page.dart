@@ -28,6 +28,7 @@ import 'free_bundle.dart';
 import 'free_models.dart';
 import 'free_policy.dart';
 import 'free_registry.dart';
+import '../rule/rule_import_bridge.dart';
 
 class FreeSourceManagePage extends StatefulWidget {
   const FreeSourceManagePage({super.key, this.backendBase = '', this.backendToken = ''});
@@ -112,18 +113,20 @@ class _FreeSourceManagePageState extends State<FreeSourceManagePage> {
   }
 
   Future<void> _installText(String raw, {required String from}) async {
-    final r = FreeSourceBundle.parse(raw, origin: SourceOrigin.user);
-    final b = r.bundle;
+    // ★4.81.129：先试内置格式，失败再试第三方规则（开源阅读 / TV Box / 漫画）。
+    //   桥接层自己保证零回归：内置包走原路径，第三方规则转成内置格式再装。
+    final r = RuleImportBridge.parse(raw);
+    final b = r.parsed.bundle;
     if (b == null) {
-      _toast('${tr('导入失败')}：${r.error}', bad: true);
+      _toast('${tr('导入失败')}：${r.parsed.error}', bad: true);
       return;
     }
     await FreeRegistry.install(b);
     if (!mounted) return;
     setState(() {});
-    final warn = r.warnings.isEmpty
+    final warn = r.parsed.warnings.isEmpty
         ? ''
-        : '（${tr('跳过')} ${r.warnings.length} ${tr('条')}）';
+        : '（${tr('跳过')} ${r.parsed.warnings.length} ${tr('条')}）';
     _toast('${tr('已导入')} ${b.count} ${tr('个源')}$warn');
   }
 

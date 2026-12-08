@@ -251,9 +251,20 @@ class RuleImporter {
     };
 
     final ruleSearch = _map(v['ruleSearch']);
-    final searchUrl = _str(ruleSearch['searchUrl'] ?? v['searchUrl']);
+    var searchUrl = _str(ruleSearch['searchUrl'] ?? v['searchUrl']);
     final list = _str(ruleSearch['list']);
     if (searchUrl.isEmpty && list.isEmpty) return null;
+    // 一部分书源把搜索地址藏在 ruleExplore 或只给了 base —— 按约定拼一条，
+    // 总比整条丢弃好（用户能在导入后自己改）。
+    if (searchUrl.isEmpty) {
+      final explore = _map(v['ruleExplore']);
+      searchUrl = _str(explore['exploreUrl']);
+    }
+    if (searchUrl.isEmpty && base.isNotEmpty) {
+      searchUrl = base.contains('?')
+          ? '$base&q={{key}}'
+          : '$base?q={{key}}';
+    }
 
     final fields = <String, String>{
       'title': _str(ruleSearch['name']),
