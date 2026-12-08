@@ -23,7 +23,11 @@
 //   )
 import 'package:flutter/material.dart';
 
+import '../i18n.dart';
 import '../design_tokens.dart';
+
+// 骨架与令牌一起导出：页面只 import 本文件就能拿到 Gap/Radii/Types/Motion/Elev。
+export '../design_tokens.dart';
 
 /// 页面状态：内容 / 加载 / 空 / 错误。
 enum ThPageState { content, loading, empty, error }
@@ -129,7 +133,7 @@ class ThPage extends StatelessWidget {
           (canPop && showBack
               ? IconButton(
                   icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-                  tooltip: '返回',
+                  tooltip: tr('返回'),
                   onPressed: () => Navigator.of(context).maybePop(),
                 )
               : null),

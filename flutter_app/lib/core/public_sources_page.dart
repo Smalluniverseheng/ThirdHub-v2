@@ -6,14 +6,16 @@
 //
 // 密钥不在这里重复实现：点「填写密钥」直接进已有的统一密钥库页面，
 // 沿用 api_keys.dart 的厂商归一化（一把 Key 全模块复用）。
-
+//
+// ★4.81.129：迁移到统一页面骨架 ThPage / ThCard / ThSectionTitle ——
+//   标题栏、分组标题、卡片、空态、安全区全部走设计系统，不再各自搭。
 import 'package:flutter/material.dart';
-import 'in_app_open.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'api_keys_page.dart';
 import 'i18n.dart';
+import 'in_app_open.dart';
 import 'public_data_sources.dart';
+import 'ui/th_page.dart';
 
 /// 类别标签用技术名词（多语言里这些词本来就通用），避免又新增一批待译文案。
 const Map<String, String> kSourceCategoryLabels = <String, String>{
@@ -45,90 +47,117 @@ class PublicSourcesPage extends StatelessWidget {
       groups.putIfAbsent(s.category, () => <PublicDataSource>[]).add(s);
     }
 
-    return Scaffold(
-      appBar: AppBar(title: Text(tr('公开数据源'))),
+    return ThPage(
+      title: tr('公开数据源'),
+      subtitle: tr('共 {n} 项').replaceAll('{n}', '${list.length}'),
+      state: list.isEmpty ? ThPageState.empty : ThPageState.content,
+      emptyHint: const ThPageHint(
+        icon: Icons.public_off_outlined,
+        title: '当前没有可用的公开接口',
+        detail: '换个网络或稍后再来看看',
+      ),
+      padBody: false,
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(0, 0, 0, Gap.xl),
         children: [
-          Text(tr('厂商官方开放接口'),
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: cs.onSurface)),
-          const SizedBox(height: 8),
-          Text(tr('只列厂商官方公开、免费开放的接口；密钥由你自己申请填写。第三方内容源不在移动端，它们在桌面端管理后台。'),
-              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant, height: 1.5)),
-          const SizedBox(height: 8),
-          Text(tr('共 {n} 项').replaceAll('{n}', '${list.length}'),
-              style: TextStyle(fontSize: 12, color: cs.primary)),
-          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Gap.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tr('厂商官方开放接口'),
+                  style: Types.h2.copyWith(
+                    color: cs.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: Gap.sm),
+                Text(
+                  tr('只列厂商官方公开、免费开放的接口；密钥由你自己申请填写。第三方内容源不在移动端，它们在桌面端管理后台。'),
+                  style: Types.caption.copyWith(
+                    color: cs.outline,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
           for (final cat in SourceCategory.all)
             if (groups[cat] != null) ...[
               Padding(
-                padding: const EdgeInsets.fromLTRB(0, 8, 0, 8),
-                child: Text(kSourceCategoryLabels[cat] ?? cat,
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: cs.secondary))),
+                padding: const EdgeInsets.symmetric(horizontal: Gap.md),
+                child: ThSectionTitle(kSourceCategoryLabels[cat] ?? cat),
+              ),
               for (final s in groups[cat]!)
-                Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(Gap.md, 0, Gap.md, Gap.sm),
+                  child: ThCard(
+                    padding: const EdgeInsets.all(Gap.md),
                     child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(children: [
-                            Expanded(
-                                child: Text(s.name,
-                                    style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600))),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: s.needsKey
-                                    ? cs.tertiaryContainer
-                                    : cs.secondaryContainer,
-                                borderRadius: BorderRadius.circular(8),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          Expanded(
+                            child: Text(
+                              s.name,
+                              style: Types.title.copyWith(
+                                color: cs.onSurface,
+                                fontWeight: FontWeight.w600,
                               ),
-                              child: Text(
-                                  s.needsKey ? tr('需要密钥') : tr('无需密钥'),
-                                  style: TextStyle(
-                                      fontSize: 10,
-                                      color: s.needsKey
-                                          ? cs.onTertiaryContainer
-                                          : cs.onSecondaryContainer)),
                             ),
-                          ]),
-                          const SizedBox(height: 8),
-                          Text(s.freeQuota,
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  color: cs.onSurfaceVariant,
-                                  height: 1.4)),
-                          const SizedBox(height: 8),
-                          Wrap(spacing: 8, children: [
-                            TextButton(
-                                onPressed: () => _open(context, s.docUrl),
-                                child: Text(tr('官方文档'),
-                                    style: const TextStyle(fontSize: 12))),
-                            TextButton(
-                                onPressed: () => _open(context, s.homeUrl),
-                                child: Text(tr('官网'),
-                                    style: const TextStyle(fontSize: 12))),
-                            if (s.needsKey)
-                              TextButton(
-                                  onPressed: () => Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                          builder: (_) => const ApiKeysPage())),
-                                  child: Text(tr('填写密钥'),
-                                      style: const TextStyle(fontSize: 12))),
-                          ]),
+                          ),
+                          const SizedBox(width: Gap.sm),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: Gap.sm, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: s.needsKey
+                                  ? cs.tertiaryContainer
+                                  : cs.secondaryContainer,
+                              borderRadius: BorderRadius.circular(Radii.sm),
+                            ),
+                            child: Text(
+                              s.needsKey ? tr('需要密钥') : tr('无需密钥'),
+                              style: Types.micro.copyWith(
+                                color: s.needsKey
+                                    ? cs.onTertiaryContainer
+                                    : cs.onSecondaryContainer,
+                              ),
+                            ),
+                          ),
                         ]),
+                        const SizedBox(height: Gap.sm),
+                        Text(
+                          s.freeQuota,
+                          style: Types.caption.copyWith(
+                            color: cs.outline,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: Gap.xs),
+                        Wrap(spacing: Gap.sm, children: [
+                          TextButton(
+                            onPressed: () => _open(context, s.docUrl),
+                            child: Text(tr('官方文档'), style: Types.body),
+                          ),
+                          TextButton(
+                            onPressed: () => _open(context, s.homeUrl),
+                            child: Text(tr('官网'), style: Types.body),
+                          ),
+                          if (s.needsKey)
+                            TextButton(
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const ApiKeysPage(),
+                                ),
+                              ),
+                              child: Text(tr('填写密钥'), style: Types.body),
+                            ),
+                        ]),
+                      ],
+                    ),
                   ),
                 ),
             ],
