@@ -13,6 +13,8 @@
 const Map<String, Map<String, String>> i18nUiWords =
     <String, Map<String, String>>{
   'en': <String, String>{
+    '在视频页点稍后再看，存到这里下次接着看': 'Tap Watch Later on a video to save it here',
+    '还没有稍后再看': 'Nothing saved for later',
     '取消启动': 'Cancel startup',
     '不等了，先用轻量对话': 'Skip it, use lite chat first',
     '删除': 'Delete',
@@ -41,6 +43,8 @@ const Map<String, Map<String, String>> i18nUiWords =
     '该来源不支持评论': 'This source has no comments',
   },
   'ja': <String, String>{
+    '在视频页点稍后再看，存到这里下次接着看': '動画ページの「後で見る」でここに保存できます',
+    '还没有稍后再看': '後で見るはまだありません',
     '取消启动': '起動をキャンセル',
     '不等了，先用轻量对话': '待たずに軽量対話を使う',
     '删除': '削除',
@@ -69,6 +73,8 @@ const Map<String, Map<String, String>> i18nUiWords =
     '该来源不支持评论': 'このソースにはコメントがありません',
   },
   'fr': <String, String>{
+    '在视频页点稍后再看，存到这里下次接着看': 'Touchez « Voir plus tard » sur une vidéo pour la garder ici',
+    '还没有稍后再看': 'Rien à voir plus tard',
     '取消启动': 'Annuler le démarrage',
     '不等了，先用轻量对话': 'Ne pas attendre, utiliser le dialogue léger',
     '删除': 'Supprimer',
@@ -97,6 +103,8 @@ const Map<String, Map<String, String>> i18nUiWords =
     '该来源不支持评论': 'Cette source n’a pas de commentaires',
   },
   'ru': <String, String>{
+    '在视频页点稍后再看，存到这里下次接着看': 'Нажмите «Смотреть позже» в видео, чтобы сохранить здесь',
+    '还没有稍后再看': 'Пока ничего отложено',
     '取消启动': 'Отменить запуск',
     '不等了，先用轻量对话': 'Не ждать, использовать лёгкий диалог',
     '删除': 'Удалить',
@@ -125,6 +133,8 @@ const Map<String, Map<String, String>> i18nUiWords =
     '该来源不支持评论': 'У этого источника нет комментариев',
   },
   'es': <String, String>{
+    '在视频页点稍后再看，存到这里下次接着看': 'Pulsa Ver más tarde en un vídeo para guardarlo aquí',
+    '还没有稍后再看': 'Nada guardado para después',
     '取消启动': 'Cancelar inicio',
     '不等了，先用轻量对话': 'No esperar, usar chat ligero',
     '删除': 'Eliminar',
@@ -153,6 +163,8 @@ const Map<String, Map<String, String>> i18nUiWords =
     '该来源不支持评论': 'Esta fuente no tiene comentarios',
   },
   'ar': <String, String>{
+    '在视频页点稍后再看，存到这里下次接着看': 'اضغط «شاهد لاحقاً» في الفيديو لحفظه هنا',
+    '还没有稍后再看': 'لا شيء محفوظ لاحقاً',
     '取消启动': 'إلغاء بدء التشغيل',
     '不等了，先用轻量对话': 'لا تنتظر، استخدم المحادثة الخفيفة',
     '删除': 'حذف',

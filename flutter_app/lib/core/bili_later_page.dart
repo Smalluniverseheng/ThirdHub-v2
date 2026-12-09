@@ -105,7 +105,7 @@ class _BiliLaterPageState extends State<BiliLaterPage> {
       emptyHint: ThPageHint(
         icon: Icons.bookmark_border,
         title: tr('还没有稍后再看'),
-        detail: tr('在视频页点「稍后再看」，存到这里下次接着看'),
+        detail: tr('在视频页点稍后再看，存到这里下次接着看'),
       ),
       actions: [
         if (_items.isNotEmpty)
