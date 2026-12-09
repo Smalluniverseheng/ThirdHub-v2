@@ -11,7 +11,6 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'cloud.dart';
-import 'design_tokens.dart';
 import 'i18n.dart';
 import 'ui/th_page.dart';
 
@@ -90,7 +89,6 @@ class _AnnouncePageState extends State<AnnouncePage> {
                     itemBuilder: (c, i) => _AnnounceCard(
         item: _items[i], accountBuilder: widget.accountBuilder),
                   ),
-      ),
     );
   }
 }

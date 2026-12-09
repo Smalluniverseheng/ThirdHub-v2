@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import 'local_import.dart';
+import 'ui/th_page.dart';
 
 /// 导入入口弹层：返回导入成功的数量（null=取消）。
 /// kind = novel / video / music / comic。
@@ -118,16 +119,18 @@ class _As extends State<AutoScanPage> {
   @override
   Widget build(BuildContext c) {
     final kn = _kindName[widget.kind] ?? widget.kind;
-    return Scaffold(
-      appBar: AppBar(title: Text('自动识别$kn'), actions: [
+    // ★4.81.132：迁移到统一页面骨架。
+    return ThPage(
+      title: '自动识别$kn',
+      state: _roots.isEmpty ? ThPageState.loading : ThPageState.content,
+      actions: [
         if (_sel.isNotEmpty)
           TextButton(
               onPressed: _importing ? null : _import,
               child: Text('导入 ${_sel.length} 项')),
-      ]),
-      body: _roots.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : Column(children: [
+      ],
+      padBody: false,
+      body: Column(children: [
               // 扫描根选择
               SizedBox(
                 height: 46,

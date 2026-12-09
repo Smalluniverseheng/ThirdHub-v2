@@ -16,6 +16,7 @@ import 'app_widgets.dart';
 import 'hg_cache.dart';
 import 'haptic.dart';
 import 'i18n.dart';
+import 'ui/th_page.dart';
 import 'offline_media_plan.dart';
 import 'offline_media_store.dart';
 import 'play_resolver.dart';
@@ -172,20 +173,19 @@ class _HgCachePageState extends State<HgCachePage> {
 
   @override
   Widget build(BuildContext c) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('红果离线缓存')),
-        actions: [
-          IconButton(
-            tooltip: tr('清空缓存'),
-            icon: const Icon(Icons.delete_sweep_outlined),
-            onPressed: _videos.isEmpty && _entries.isEmpty ? null : _clearAll,
-          ),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: AppLoading())
-          : RefreshIndicator(
+    // ★4.81.132：迁移到统一页面骨架。
+    return ThPage(
+      title: tr('红果离线缓存'),
+      state: _loading ? ThPageState.loading : ThPageState.content,
+      actions: [
+        IconButton(
+          tooltip: tr('清空缓存'),
+          icon: const Icon(Icons.delete_sweep_outlined),
+          onPressed: _videos.isEmpty && _entries.isEmpty ? null : _clearAll,
+        ),
+      ],
+      padBody: false,
+      body: RefreshIndicator(
               onRefresh: _load,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),

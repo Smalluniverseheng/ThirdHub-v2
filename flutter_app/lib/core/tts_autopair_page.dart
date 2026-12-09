@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 
 import 'tts_autopair.dart';
 import 'tts_autopair_run.dart';
+import 'ui/th_page.dart';
 
 class TtsAutoPairPage extends StatefulWidget {
   const TtsAutoPairPage({super.key});
@@ -74,8 +75,11 @@ class _TtsAutoPairPageState extends State<TtsAutoPairPage> {
   @override
   Widget build(BuildContext c) {
     final primary = Theme.of(c).colorScheme.primary;
-    return Scaffold(
-      appBar: AppBar(title: const Text('一键配对语音引擎')),
+    // ★4.81.132：迁移到统一页面骨架。
+    return ThPage(
+      title: '一键配对语音引擎',
+      subtitle: '贴 Key · 自动识别厂商',
+      padBody: false,
       body: ListView(padding: const EdgeInsets.all(12), children: [
         const Text(
             '把申请到的 API Key 粘贴进来，会逐家发一个字的最小探测，找出它属于哪家厂商、'

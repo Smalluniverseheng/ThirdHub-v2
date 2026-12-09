@@ -11,6 +11,7 @@ import 'auth_delegate.dart';
 import 'bili_auth.dart';
 import 'design_tokens.dart';
 import 'i18n.dart';
+import 'ui/th_page.dart';
 
 class BiliAuthPage extends StatefulWidget {
   const BiliAuthPage({super.key});
@@ -128,8 +129,10 @@ class _BiliAuthPageState extends State<BiliAuthPage> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(tr('B站登录'))),
+    // ★4.81.132：迁移到统一页面骨架。
+    return ThPage(
+      title: tr('B站登录'),
+      padBody: false,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(Gap.lg),
         child: Center(

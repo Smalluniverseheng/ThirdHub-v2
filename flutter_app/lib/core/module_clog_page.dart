@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 
 import 'changelog.dart';
 import 'i18n.dart';
+import 'ui/th_page.dart';
 
 class ModuleClogPage extends StatefulWidget {
   const ModuleClogPage({super.key, required this.module, this.initialAdmin = false});
@@ -74,9 +75,9 @@ class _ModuleClogPageState extends State<ModuleClogPage> {
   Widget build(BuildContext context) {
     final ThemeData t = Theme.of(context);
     final Color accent = t.colorScheme.primary;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('$_module · 更新公告'),
+    // ★4.81.132：迁移到统一页面骨架。
+    return ThPage(
+      title: '$_module · 更新公告',
         actions: <Widget>[
           if (_refreshing)
             const Padding(
@@ -90,7 +91,6 @@ class _ModuleClogPageState extends State<ModuleClogPage> {
               onPressed: () => _load(force: true),
             ),
         ],
-      ),
       body: RefreshIndicator(
         onRefresh: () => _load(force: true),
         child: _loading

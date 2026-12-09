@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../main.dart' show Api, Updater;
+import 'ui/th_page.dart';
 
 class FeedbackPage extends StatefulWidget {
   const FeedbackPage({super.key});
@@ -133,8 +134,11 @@ class _Fb extends State<FeedbackPage> {
   @override
   Widget build(BuildContext c) {
     final cs = Theme.of(c).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('反馈中心')),
+    // ★4.81.132：迁移到统一页面骨架。
+    return ThPage(
+      title: '反馈中心',
+      subtitle: '提问题 · 看进度 · 离线也能排队',
+      padBody: false,
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (_outbox > 0)
           Card(
