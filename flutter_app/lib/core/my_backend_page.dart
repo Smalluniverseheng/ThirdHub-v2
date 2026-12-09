@@ -23,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app_mode.dart';
 import 'design_tokens.dart';
 import 'i18n.dart';
+import 'ui/th_page.dart';
 import 'cloud.dart';
 import 'discover.dart';
 import 'nas_services_page.dart';
@@ -219,8 +220,10 @@ class _MyBackendPageState extends State<MyBackendPage> {
   @override
   Widget build(BuildContext c) {
     final scheme = Theme.of(c).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(tr('我的后端'))),
+    // ★4.81.133：迁移到统一页面骨架。
+    return ThPage(
+      title: tr('我的后端'),
+      padBody: false,
       body: ListView(padding: const EdgeInsets.all(Gap.md), children: [
         // ── 使用方式（★4.81.104）──
         // 这一页是"进阶版"的东西，但普通版用户也会点进来看看是什么。

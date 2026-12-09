@@ -25,6 +25,7 @@ import 'app_log.dart';
 import 'boot.dart';
 import 'engine_direct.dart';
 import 'haptic.dart';
+import 'ui/th_page.dart';
 
 /// 一条体检结论。
 class HealthItem {
@@ -283,17 +284,16 @@ class _Lc extends State<LogCenterPage> {
     final errN = _all.where((e) => e['lv'] == 'error').length;
     final warnN = _all.where((e) => e['lv'] == 'warn').length;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('诊断中心'),
-        actions: [
-          IconButton(
-            tooltip: '导出日志',
-            icon: const Icon(Icons.ios_share, size: 20),
-            onPressed: _export,
-          ),
-        ],
-      ),
+    // ★4.81.133：迁移到统一页面骨架。
+    return ThPage(
+      title: '诊断中心',
+      actions: [
+        IconButton(
+          tooltip: '导出日志',
+          icon: const Icon(Icons.ios_share, size: 20),
+          onPressed: _export,
+        ),
+      ],
       body: RefreshIndicator(
         onRefresh: _selfCheck,
         child: ListView(

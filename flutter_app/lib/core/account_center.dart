@@ -33,6 +33,7 @@ import 'drama_gate.dart';
 import 'dsh_remote.dart';
 import 'dsh_remote_page.dart';
 import 'i18n.dart';
+import 'ui/th_page.dart';
 import 'th_http.dart';
 
 /// 单个账号条目的状态
@@ -402,9 +403,9 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('账号与在线状态')),
+    // ★4.81.133：迁移到统一页面骨架。
+    return ThPage(
+      title: tr('账号与在线状态'),
         actions: [
           IconButton(
             tooltip: tr('全部检测'),
@@ -417,7 +418,6 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
             onPressed: _busy ? null : _refresh,
           )
         ],
-      ),
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(

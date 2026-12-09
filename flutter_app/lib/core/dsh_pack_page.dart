@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'dsh_keepalive.dart';
 import 'dsh_pack.dart';
 import 'i18n.dart';
+import 'ui/th_page.dart';
 
 class DshPackPage extends StatefulWidget {
   const DshPackPage({super.key});
@@ -148,8 +149,11 @@ class _DshPackPageState extends State<DshPackPage> {
         ),
     };
 
-    return Scaffold(
-      appBar: AppBar(title: Text(tr('AI 完全体数据包'))),
+    // ★4.81.133：迁移到统一页面骨架。
+    return ThPage(
+      title: tr('AI 完全体数据包'),
+      subtitle: '离线可用的完整运行环境',
+      padBody: false,
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

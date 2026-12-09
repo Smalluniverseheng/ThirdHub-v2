@@ -29,6 +29,7 @@ import 'app_widgets.dart';
 import 'pro_kit.dart';
 import 'haptic.dart';
 import 'i18n.dart';
+import 'ui/th_page.dart';
 
 class AdvancedPlaybackPage extends StatefulWidget {
   const AdvancedPlaybackPage({super.key});
@@ -190,11 +191,13 @@ class _AdvState extends State<AdvancedPlaybackPage> {
 
   @override
   Widget build(BuildContext context) {
+    // ★4.81.133：迁移到统一页面骨架。
     if (!_ready) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const ThPage(title: '高级播放设置', state: ThPageState.loading);
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text('高级播放设置')),
+    return ThPage(
+      title: '高级播放设置',
+      padBody: false,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
