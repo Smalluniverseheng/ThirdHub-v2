@@ -12,8 +12,8 @@ import 'package:flutter/material.dart';
 import 'bili_actions.dart';
 import 'bili_module_page.dart' show BiliCtx, biliCover, biliGet;
 import 'bili_video_page.dart' show BiliVideoPage;
-import 'design_tokens.dart';
 import 'i18n.dart';
+import 'ui/th_page.dart';
 
 class BiliLaterPage extends StatefulWidget {
   const BiliLaterPage({super.key, required this.ctx});
@@ -98,18 +98,23 @@ class _BiliLaterPageState extends State<BiliLaterPage> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('稍后再看')),
-        actions: [
-          if (_items.isNotEmpty)
-            IconButton(
-              tooltip: tr('清空'),
-              icon: const Icon(Icons.delete_sweep_outlined),
-              onPressed: _clear,
-            ),
-        ],
+    // ★4.81.131：迁移到统一页面骨架。
+    return ThPage(
+      title: tr('稍后再看'),
+      state: _loading ? ThPageState.loading : ThPageState.content,
+      emptyHint: ThPageHint(
+        icon: Icons.bookmark_border,
+        title: tr('还没有稍后再看'),
+        detail: tr('在视频页点「稍后再看」，存到这里下次接着看'),
       ),
+      actions: [
+        if (_items.isNotEmpty)
+          IconButton(
+            tooltip: tr('清空'),
+            icon: const Icon(Icons.delete_sweep_outlined),
+            onPressed: _clear,
+          ),
+      ],
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _items.isEmpty

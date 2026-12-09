@@ -17,6 +17,7 @@ import 'api_keys.dart';
 import 'api_keys_store.dart';
 import 'tts_vendors.dart';
 import 'i18n.dart';
+import 'ui/th_page.dart';
 
 class ApiKeysPage extends StatefulWidget {
   const ApiKeysPage({super.key});
@@ -111,16 +112,19 @@ class _P extends State<ApiKeysPage> {
   Widget build(BuildContext c) {
     final entries = _map.entries.toList()
       ..sort((a, b) => _nameOf(a.key).compareTo(_nameOf(b.key)));
-    return Scaffold(
-      appBar: AppBar(title: const Text('API 密钥库'), actions: [
+    // ★4.81.131：迁移到统一页面骨架。
+    return ThPage(
+      title: 'API 密钥库',
+      subtitle: '一把 Key 全模块复用',
+      state: _loading ? ThPageState.loading : ThPageState.content,
+      actions: [
         IconButton(
             tooltip: '并入历史 Key',
             icon: const Icon(Icons.merge_type),
             onPressed: _merge),
-      ]),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(padding: const EdgeInsets.all(12), children: [
+      ],
+      padBody: false,
+      body: ListView(padding: const EdgeInsets.all(12), children: [
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(14),

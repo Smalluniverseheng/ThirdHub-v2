@@ -13,6 +13,7 @@ import 'package:http/http.dart' as http;
 import 'cloud.dart';
 import 'design_tokens.dart';
 import 'i18n.dart';
+import 'ui/th_page.dart';
 
 class AnnouncePage extends StatefulWidget {
   /// 账号/登录页的构造器（由 main.dart 注入，避免循环 import）
@@ -69,13 +70,13 @@ class _AnnouncePageState extends State<AnnouncePage> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(tr('更新公告'))),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _items.isEmpty
+    // ★4.81.131：迁移到统一页面骨架。
+    return ThPage(
+      title: tr('更新公告'),
+      state: _loading ? ThPageState.loading : ThPageState.content,
+      onRefresh: _load,
+      padBody: false,
+      body: _items.isEmpty
                 ? ListView(children: [
                     const SizedBox(height: 120),
                     Center(

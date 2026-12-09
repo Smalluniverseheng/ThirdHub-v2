@@ -10,9 +10,9 @@
 
 import 'package:flutter/material.dart';
 
-import 'design_tokens.dart';
 import 'extensions.dart';
 import 'i18n.dart';
+import 'ui/th_page.dart';
 
 // 转发出去：调用方只 import 本页面就能同时拿到 Extensions 清单，
 // 否则像 main.dart 那样在入口里写 `Extensions.catalog` 会报 "getter 未定义"。
@@ -38,18 +38,18 @@ class _ExtensionsPageState extends State<ExtensionsPage> {
   @override
   Widget build(BuildContext c) {
     final scheme = Theme.of(c).colorScheme;
+    // ★4.81.131：迁移到统一页面骨架。
     if (_loading) {
-      return Scaffold(
-          appBar: AppBar(title: Text(tr('资源包'))),
-          body: const Center(child: CircularProgressIndicator()));
+      return ThPage(title: tr('资源包'), state: ThPageState.loading);
     }
     final groups = <ExtKind, List<AppExt>>{};
     for (final e in Extensions.catalog) {
       (groups[e.kind] = groups[e.kind] ?? []).add(e);
     }
 
-    return Scaffold(
-      appBar: AppBar(title: Text(tr('资源包'))),
+    return ThPage(
+      title: tr('资源包'),
+      padBody: false,
       body: ListView(padding: const EdgeInsets.all(Gap.md), children: [
         // 顶部说明：先讲清「不装会怎样」，比催着装更让人放心
         Container(
