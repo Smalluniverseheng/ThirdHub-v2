@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app_version.dart';
 import 'ai.dart';
 import 'i18n.dart';
+import 'ui/th_page.dart';
 import 'th_http.dart';
 
 /// 全批次共用的 AI 调用入口(网页翻译 / 摘要 / 语义提取 / 定时 Agent 都用它)。
@@ -365,16 +366,15 @@ abstract class ProPageState<T extends ProPage> extends State<T> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(titleText)),
-      body: loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: refresh,
-              child: ListView(
+    // ★4.81.134：迁移到统一页面骨架。
+    return ThPage(
+      title: titleText,
+      state: loading ? ThPageState.loading : ThPageState.content,
+      onRefresh: refresh,
+      padBody: false,
+      body: ListView(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 30),
                   children: buildBody(context)),
-            ),
     );
   }
 
