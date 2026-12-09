@@ -18,6 +18,7 @@ import 'tts_online.dart';
 import 'tts_presets.dart';
 import 'tts_vendors.dart';
 import 'i18n.dart';
+import 'ui/th_page.dart';
 
 class TtsSettingsPage extends StatefulWidget {
   const TtsSettingsPage({super.key});
@@ -188,12 +189,14 @@ class _TtsSettingsPageState extends State<TtsSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    // ★4.81.130：迁移到统一页面骨架 —— 加载态骨架屏 + 统一标题栏。
     if (_loading) {
-      return const Scaffold(
-          appBar: null, body: Center(child: CircularProgressIndicator()));
+      return const ThPage(title: '语音朗读', state: ThPageState.loading);
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text('语音朗读')),
+    return ThPage(
+      title: '语音朗读',
+      subtitle: '选引擎 · 调音色 · 试听',
+      padBody: false,
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [

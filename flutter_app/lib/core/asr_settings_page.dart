@@ -16,6 +16,7 @@ import 'asr_rec.dart';
 import 'asr_service.dart';
 import 'asr_vendors.dart';
 import 'i18n.dart';
+import 'ui/th_page.dart';
 
 class AsrSettingsPage extends StatefulWidget {
   const AsrSettingsPage({super.key});
@@ -168,8 +169,11 @@ class _AsrSettingsPageState extends State<AsrSettingsPage> {
   @override
   Widget build(BuildContext context) {
     final cur = AsrVendors.byId(_engine);
-    return Scaffold(
-      appBar: AppBar(title: const Text('语音识别')),
+    // ★4.81.130：迁移到统一页面骨架（标题栏 / 安全区 / 滚动统一）。
+    return ThPage(
+      title: '语音识别',
+      subtitle: '选厂商 · 填 Key · 试录',
+      padBody: false,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [

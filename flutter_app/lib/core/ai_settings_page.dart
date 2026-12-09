@@ -18,6 +18,7 @@ import 'api_keys_page.dart';
 import 'asr_settings_page.dart';
 import 'tts_settings_page.dart';
 import 'i18n.dart';
+import 'ui/th_page.dart';
 
 class AiSettingsPage extends StatefulWidget {
   const AiSettingsPage({super.key});
@@ -65,8 +66,11 @@ class _AiSettings extends State<AiSettingsPage> {
   @override
   Widget build(BuildContext c) {
     final cs = Theme.of(c).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('AI 设置')),
+    // ★4.81.130：迁移到统一页面骨架。
+    return ThPage(
+      title: 'AI 设置',
+      subtitle: '人格 · 模型 · 工具 · 权限',
+      padBody: false,
       body: ListView(padding: const EdgeInsets.fromLTRB(14, 8, 14, 40), children: [
         _group(c, '对话风格', [
           _tile('人格', value: AiInstruct.personas[persona]?.$1 ?? '默认',

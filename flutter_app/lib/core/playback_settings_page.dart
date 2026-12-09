@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_widgets.dart';
 import 'i18n.dart';
+import 'ui/th_page.dart';
 
 class PlaybackSettingsPage extends StatefulWidget {
   const PlaybackSettingsPage({super.key});
@@ -63,11 +64,14 @@ class _PbState extends State<PlaybackSettingsPage> {
 
   @override
   Widget build(BuildContext c) {
+    // ★4.81.130：迁移到统一页面骨架 —— 加载态用骨架屏、标题栏与分组走设计系统。
     if (!_loaded) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const ThPage(title: '播放设置', state: ThPageState.loading);
     }
-    return Scaffold(
-        appBar: AppBar(title: const Text('播放设置')),
+    return ThPage(
+        title: '播放设置',
+        subtitle: '在线与本地播放行为',
+        padBody: false,
         body: ListView(children: [
           const _Section('在线视频'),
           SwitchListTile(
@@ -164,10 +168,6 @@ class _Section extends StatelessWidget {
   const _Section(this.t);
   @override
   Widget build(BuildContext c) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-      child: Text(t,
-          style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Theme.of(c).colorScheme.primary)));
+      padding: const EdgeInsets.symmetric(horizontal: Gap.md),
+      child: ThSectionTitle(t));
 }
